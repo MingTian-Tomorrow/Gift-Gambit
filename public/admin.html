@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>管理后台 · 神秘礼物交易所</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    body { background: linear-gradient(135deg, #d7ccc8, #f5f0dc); min-height: 100vh; }
+    .admin-wrap { max-width: 760px; margin: 0 auto; padding: 36px 20px; }
+    .admin-head { text-align: center; margin-bottom: 22px; }
+    .admin-head h1 { font-size: 26px; color: var(--wood-darkest); margin: 0 0 6px; text-shadow: 2px 2px 0 rgba(255,255,255,0.7); }
+    .admin-head p { font-size: 13px; color: var(--wood); margin: 0; }
+    .login-box { max-width: 380px; margin: 40px auto; }
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 18px; }
+    .stat-card { background: var(--paper); border: 3px solid var(--wood-darkest); padding: 12px 8px; text-align: center; }
+    .stat-num { font-size: 26px; font-weight: 800; color: var(--red-dark); }
+    .stat-label { font-size: 11px; color: var(--muted); }
+    .gen-row { display: flex; gap: 10px; align-items: flex-end; margin-bottom: 16px; }
+    .gen-row .field { flex: 1; }
+    .gen-row label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 6px; }
+    .gen-result { background: var(--paper); border: 3px dashed var(--green-dark); padding: 14px; margin-bottom: 18px; }
+    .gen-result-title { font-size: 13px; font-weight: 800; margin-bottom: 10px; color: var(--green-dark); }
+    .code-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+    .code-chip {
+      background: var(--cream); border: 2px solid var(--gold-dark);
+      padding: 7px 9px; font-size: 13px; font-weight: 800;
+      letter-spacing: 1px; cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+    }
+    .code-chip:hover { background: #fff2c8; }
+    .code-chip small { font-size: 10px; color: var(--muted); font-weight: 400; }
+    .code-table { max-height: 340px; overflow-y: auto; border: 2px solid var(--wood-light); background: var(--paper); }
+    .code-row { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-bottom: 1px dashed var(--wood-light); font-size: 12px; }
+    .code-row:last-child { border-bottom: none; }
+    .code-row .c-code { font-weight: 800; letter-spacing: 1px; flex: 1; }
+    .badge { font-size: 10px; font-weight: 800; padding: 2px 7px; border: 2px solid var(--wood-darkest); }
+    .badge.fresh { background: var(--green); color: #fff; }
+    .badge.partial { background: var(--gold); color: var(--ink); }
+    .badge.used { background: #bdbdbd; }
+    .admin-actions { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+    @media (max-width: 560px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .code-grid { grid-template-columns: 1fr; }
+      .gen-row { flex-direction: column; align-items: stretch; }
+    }
+  </style>
+</head>
+<body>
+  <div class="admin-wrap">
+    <div class="admin-head">
+      <h1>⚙️ 管理后台</h1>
+      <p>神秘礼物交易所 · 一次性访问码管理</p>
+    </div>
+
+    <!-- 登录 -->
+    <div id="admin-login" class="pixel-panel login-box">
+      <div class="panel-title">🔑 管理员验证</div>
+      <input id="admin-pw" class="pixel-input" type="password" placeholder="管理员密码" />
+      <button id="btn-admin-login" class="pixel-btn primary block">登录</button>
+      <p style="text-align:center;margin-top:12px"><a href="/" class="admin-link">← 返回游戏</a></p>
+    </div>
+
+    <!-- 主面板 -->
+    <div id="admin-main" class="hidden">
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-num" id="st-total">0</div><div class="stat-label">总访问码</div></div>
+        <div class="stat-card"><div class="stat-num" id="st-fresh">0</div><div class="stat-label">全新未用(0/2)</div></div>
+        <div class="stat-card"><div class="stat-num" id="st-partial">0</div><div class="stat-label">用了一次(1/2)</div></div>
+        <div class="stat-card"><div class="stat-num" id="st-used">0</div><div class="stat-label">已用完(2/2)</div></div>
+      </div>
+
+      <div class="pixel-panel" style="margin-bottom:18px">
+        <div class="panel-title small">➕ 生成访问码</div>
+        <div class="gen-row">
+          <div class="field">
+            <label for="gen-count">生成数量(1-200)</label>
+            <input id="gen-count" class="pixel-input" type="number" value="10" min="1" max="200" />
+          </div>
+          <button id="btn-generate" class="pixel-btn primary">生成</button>
+          <button id="btn-refresh" class="pixel-btn blue">🔄 刷新</button>
+        </div>
+        <div id="gen-result" class="gen-result hidden">
+          <div class="gen-result-title">✅ 新生成的访问码(点击可复制):</div>
+          <div id="gen-codes" class="code-grid"></div>
+        </div>
+      </div>
+
+      <div class="pixel-panel">
+        <div class="panel-title small">📋 全部访问码</div>
+        <div id="code-table" class="code-table"></div>
+        <div class="admin-actions">
+          <button id="btn-copy-all" class="pixel-btn blue">📋 复制全部可用码</button>
+          <button id="btn-logout-admin" class="text-btn danger">退出登录</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-layer" class="toast-layer"></div>
+  <script src="js/admin.js"></script>
+</body>
+</html>

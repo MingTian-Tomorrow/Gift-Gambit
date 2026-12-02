@@ -1,0 +1,14 @@
+# 依赖
+node_modules/
+
+# 运行时数据(含访问码,绝不提交)
+data/codes.json
+
+# 工作区元数据
+.workbuddy/
+
+# 日志与临时文件
+*.log
+.tmp/
+.tmp-*/
+.DS_Store
