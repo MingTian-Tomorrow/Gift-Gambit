@@ -64,6 +64,12 @@ app.get('/api/health', (req, res) => res.json({ ok: true, uptime: process.uptime
 
 const MAX_USES = 2; // 每个访问码可供 A、B 各使用一次
 
+// 永久有效的测试码:不消耗次数、永不过期。可通过环境变量自定义;
+// 设为 TEST_CODE="" 可彻底禁用。默认码写在代码里,仅用于测试,上线后建议改掉。
+const TEST_CODE = (process.env.TEST_CODE !== undefined
+  ? process.env.TEST_CODE
+  : 'GIFT-TEST2026').trim().toUpperCase();
+
 /** 兼容旧格式:把 { used: boolean } 迁移为 { uses: number } */
 function normalizeCode(entry) {
   if (typeof entry.uses !== 'number') {
@@ -76,6 +82,14 @@ function normalizeCode(entry) {
 /** 校验访问码(最多 2 次),成功返回会话 token 与剩余次数 */
 app.post('/api/verify', (req, res) => {
   const code = String(req.body.code || '').trim().toUpperCase();
+
+  // 永久测试码:不消耗次数、始终有效
+  if (TEST_CODE && code === TEST_CODE) {
+    const token = crypto.randomBytes(24).toString('hex');
+    sessions.set(token, { code, createdAt: Date.now(), test: true });
+    return res.json({ token, remaining: -1, unlimited: true });
+  }
+
   const entry = codes[code];
   if (!entry) return res.status(400).json({ error: '验证码不存在' });
   normalizeCode(entry);
@@ -125,7 +139,7 @@ app.post('/api/admin/list', (req, res) => {
   if (!isAdmin(req)) return res.status(401).json({ error: '管理员密码错误' });
   Object.values(codes).forEach(normalizeCode);
   saveCodes();
-  res.json({ codes, maxUses: MAX_USES });
+  res.json({ codes, maxUses: MAX_USES, testCode: TEST_CODE || null });
 });
 
 /** 管理员:统计概览 */
@@ -140,7 +154,8 @@ app.post('/api/admin/stats', (req, res) => {
     available: all.filter((c) => c.uses < MAX_USES).length,
     rooms: rooms.size,
     online: socketTokens.size,
-    maxUses: MAX_USES
+    maxUses: MAX_USES,
+    testCode: TEST_CODE || null
   });
 });
 

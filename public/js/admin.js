@@ -59,7 +59,14 @@
       entries.sort(function (a, b) {
         return String(b[1].createdAt || '').localeCompare(String(a[1].createdAt || ''));
       });
-      $('code-table').innerHTML = entries.length
+      // 永久测试码置顶显示
+      const testRow = list.testCode
+        ? '<div class="code-row test-row"><span class="c-code">' + list.testCode + '</span>' +
+          '<span style="color:var(--muted);font-size:10px">内置测试码</span>' +
+          '<span class="badge unlimited">永久有效</span></div>'
+        : '';
+
+      const listRows = entries.length
         ? entries.map(function (entry) {
             const code = entry[0];
             const info = entry[1];
@@ -77,6 +84,8 @@
               '<span class="badge ' + badgeCls + '">' + badgeText + '</span></div>';
           }).join('')
         : '<div style="padding:20px;text-align:center;color:var(--muted)">暂无访问码,请先生成</div>';
+
+      $('code-table').innerHTML = testRow + listRows;
     } catch (e) {
       toast(e.message, 'error');
     }
